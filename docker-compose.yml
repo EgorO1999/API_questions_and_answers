@@ -2,19 +2,35 @@ services:
   app:
     build: .
     container_name: api_qa_app
-    depends_on:
-      - db
     environment:
       DB_HOST: db
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: questions_db
       DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8080:8080"  
     networks:
       - app-net
-    command: go test ./... -v
+
+  tests:
+    build: .
+    container_name: api_qa_tests
+    environment:
+      DB_HOST: db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: questions_db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: go test ./... -v        
+    networks:
+      - app-net
 
   db:
     image: postgres:15
@@ -23,13 +39,16 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: questions_db
-    ports:
-      - "5432:5432"
-    volumes:
-      - ./db/data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
     networks:
       - app-net
 
 networks:
   app-net:
+
+
 
